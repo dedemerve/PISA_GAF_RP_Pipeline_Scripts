@@ -1,0 +1,498 @@
+\documentclass[sn-apa]{sn-jnl}
+
+% Font \& Encoding
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[doublespacing]{setspace}
+
+% Language
+\usepackage[english]{babel}
+\usepackage{textcomp}
+
+% Page layout
+\usepackage{pdflscape}
+\usepackage{float}
+\usepackage{etoolbox}
+
+% Tables
+\usepackage{longtable}
+\usepackage{xurl}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% Figures
+\usepackage{graphicx}
+\usepackage[caption=false]{subfig}
+
+% Math
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{xspace}
+
+% Algorithms
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{listings}
+
+% Appendix
+\usepackage[title]{appendix}
+
+% References
+\AtBeginDocument{\providecommand\bibcommenthead{}}
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}
+\setlength{\bibsep}{0pt}
+
+\makeatletter
+\patchcmd{\thebibliography}
+  {\itemsep\bibsep}
+  {\itemsep 0pt\parsep 0pt\parskip 0pt}
+  {}{}
+\makeatother
+
+% Misc
+\usepackage{manyfoot}
+\usepackage{bookmark}
+
+% Custom commands
+\usepackage{xcolor}
+\newcommand{\authorcomment}[1]{\textcolor{blue}{#1}}
+\newcommand{\etal}{\emph{et al.}\xspace}
+\newcommand{\ie}{\emph{i.e.}, }
+\newcommand{\eg}{\emph{e.g.}, }
+\newcommand{\etc}{\emph{etc.}\xspace}
+
+% Float spacing
+\setlength{\textfloatsep}{10pt plus 2pt minus 4pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\begin{document}
+\singlespacing
+
+\title{Response-Time Image Pipelines versus Summary Statistics in PISA 2022: A Cross-Validated Comparison
+}
+
+\author{Anonymous Authors}
+\affil{Anonymous Affiliations}
+
+\abstract{We compared how summary features, padded Gramian Angular Field (GAF) convolutional neural networks (CNNs), and a model using 605 raw item timings recover a timing-derived operational label in PISA 2022. The analytic pool contained 591,885 students; 8,000 entered a five-fold comparison. For the original mean-threshold label, retrained two-, five-, and seven-feature logistic models had out-of-fold AUCs of .836, .873, and .908, compared with .862--.866 for the CNNs. The exploratory raw-timing model reached AUC .980 and pooled $\kappa=.804$ at .50. An initial CNN advantage over the two-feature baseline was not established against the five-feature baseline. Separately retrained alternative labels and a limited fold-derived-cutoff check tested target sensitivity. The label comes from the predictor timings, and its association with reported test effort was very weak ($\rho=-.033$ among 6,865 respondents). The raw-timing comparison changes both input information and model capacity; neither behavioral validity nor an isolated image-encoding effect follows.}
+\keywords{process data; item response time; rapid guessing; matrix sampling; Gramian Angular Field; convolutional neural network; PISA}
+
+\maketitle
+\makeatletter
+\renewcommand{\fps@table}{!ht}
+\makeatother
+
+\section{Introduction}\label{sec:introduction}
+
+Computer-based assessments record item response times alongside answers and, for some items, action sequences \citep{kuang_evaluating_2026, erdem_kara_exploring_2025}. These process data can inform interpretations of test-taking behavior \citep{anghel_use_2024, kim_cognitive_2026}; response time is a widely used indicator \citep{soland_comparing_2021}.
+
+Very short responses may signal rapid guessing and affect score interpretation \citep{wise_rapidguessing_2017}. Item-specific time thresholds offer a practical flag, but threshold choices change classifications and do not directly measure intent \citep{kuang_comparison_2023}.
+
+Time series can also be encoded as images. Gramian Angular Fields (GAF) represent pairwise angular relations, and Recurrence Plots (RP) represent proximity between observations \citep{garcia_temporal_2022, ni_harnessing_2025, wang_spatially_2015}. Image classifiers have performed well in other settings \citep{hatami_classification_2017}; GAF images have also been used to predict educational outcomes from clickstreams \citep{ben_said_performance_2023}. PISA item timings present a different problem because each student has valid values at only some item positions.
+
+PISA administers a subset of the item pool to each student \citep{oecd_pisa_2024}. Its 605-position timing vector also contains missing values for reasons that our preprocessing does not distinguish. Image construction therefore requires decisions about missing positions and item order. A useful comparison must also test whether image models improve on summaries of the same timings.
+
+We ask how well summary-feature logistic models, padded-GAF CNNs, and an exploratory raw-timing model reproduce a student label computed from PISA 2022 response times. We compare them on a fixed sample and folds, then examine alternative labels and reported test effort. AUC measures discrimination; Cohen's $\kappa$ measures agreement at .50. The study-selected $\kappa=.60$ reference is descriptive. Because the target is calculated from the predictors, these comparisons test rule recovery, not students' motivation.
+
+\section{Literature Review}\label{sec:litreview}
+
+\subsection{Process Data in Large-Scale Assessments}
+
+Computer-based assessments record response times and action sequences without additional respondent burden \citep{oecd_pisa_2024, anghel_use_2024}. A review of 221 studies identified response-time modeling, aberrant behavior, and action-sequence analysis among the main uses of process data \citep{anghel_use_2024}. Interpretation depends on the recorded indicator and its behavioral claim.
+
+PISA process data have supported engagement indicators (Buchholz et al., 2022) and text-based representations of action sequences used to predict performance \citep{zhou_investigating_2024}. Those action logs differ from the sparse, per-item timing vectors studied here.
+
+\subsection{Rapid Guessing and Response-Time-Based Classification}
+
+Rapid guessing concerns responses too fast for plausible item consideration \citep{kuang_comparison_2023, wise_rapidguessing_2017}. Such responses can affect ability estimates, but speed alone does not reveal a student's internal state.
+
+Response-time-effort models use timing as an auxiliary indicator rather than a direct measure of motivation \citep{wise_response_2005, wise_application_2006}.
+
+Any rapid-guessing flag depends on a cutoff. Wise and Ma's (2012) NT10 procedure uses 10\% of an item's mean time with a ten-second cap. Other studies show that cutoff choice affects classification, including in large-scale assessments \citep{soland_comparing_2021}. Rios and Deng (2021) reviewed threshold methods, and Rios and Soland (2022) examined rapid guessing in PISA 2018. Our original label uses 10\% of each item's mean without a cap; the separate capped alternative uses 10,000 recorded TT units. We do not equate that recorded-unit limit with NT10's ten seconds.
+
+\subsection{Time-Series Imaging and Convolutional Classification}
+
+GAF converts a scaled sequence into an image of pairwise angular relations \citep{ni_harnessing_2025, foumani_deep_2023, wang_spatially_2015}. RP instead marks nearby observations in a trajectory \citep{eckmann_recurrence_1987}.
+
+CNNs can classify these images, and time-series benchmarks motivate testing them here \citep{hatami_classification_2017, fawaz_deep_2019}. Educational clickstream results provide a related example \citep{ben_said_performance_2023}, but PISA timings have many missing item positions. We test padded GAF with CNNs; RP enters the image logistic-regression comparison in Appendix \ref{app:historical}.
+
+\subsection{The Transfer Gap}\label{sec:transfer-gap}
+
+PISA's item assignment leaves many timing positions without a value \citep{oecd_pisa_2024}. Our missing indicator also includes other causes of invalid timing. Padding, compressing valid observations, and fixing their order therefore define distinct inputs to GAF and RP.
+
+We compare summary features, timing images, and raw item positions against explicitly defined operational labels on shared folds. This design evaluates complete pipelines; it cannot isolate the image transformation from differences in model capacity or input information.
+
+\section{Method}\label{sec:method}
+
+\subsection{Data, Exclusions, and Sampling}
+
+We used the PISA 2022 cognitive process-data file (CY08MSP\_STU\_COG.SAV): 613,744 records and 605 Total Timing (TT) variables in recorded TT units. We mapped special codes 99999996--99999999 and system-missing values to a common missing indicator. The resulting data do not distinguish non-administered items from other missing timings.
+
+We required at least five valid TT observations. This excluded 21,859 records (3.56\%), leaving 591,885 students in the analytic population. All labels and samples in this study derive from this filtered population.
+
+Image generation and CNN training limited model comparison to sampled students. A 1,500-student pilot assessed feasibility (Appendix \ref{app:pilot}). The main sample comprised 8,000 students drawn without replacement with seed 123, stratified by the original label: 1,460 positive and 6,540 negative. Both samples came from the same analytic population; the main sample is not an external replication.
+
+\subsection{Response-Time-Based Reference Label}
+
+The main target is the original mean-threshold label. For each item, we set a cutoff at 10\% of its mean valid TT across the 591,885-student analytic population. A student is positive when more than 10\% of that student's valid timings fall below their item cutoffs. This rule assigned 107,990 students (18.25\%) a positive label. The cutoffs were fixed before sampling and cross-validation, so future held-out students contributed to this population-defined target. The capped-mean, median, and fold-derived targets are separate analyses (Section \ref{sec:audit-method}).
+
+The original rule resembles the item-specific logic of NT10 but does not apply NT10's ten-second cap. The capped alternative uses 10,000 recorded TT units; equivalence to ten seconds has not been established. Every target is derived from response times, so prediction of a target does not independently identify rapid guessing.
+
+An earlier, unvalidated Gaussian-mixture label was abandoned before these comparisons; Appendix \ref{app:gmm} records its construction and results.
+
+\subsection{Exploratory Convergent-Validity Check}\label{sec:effort-method}
+
+We linked the original label to EFFORT1 in the PISA 2022 student questionnaire (CY08MSP\_STU\_QQQ.SAV) by CNTSTUID. This post-test 1--10 effort rating was treated as unavailable for codes 95, 97, 98, 99, or system missing. We report group means and Spearman correlation in the analytic population and main sample. EFFORT1 is separate from the cognitive-item timings but is not an item-level behavioral criterion; no model was trained on it.
+
+\subsection{Image Representations}\label{sec:images}
+
+We kept TT variables in source-file column order, which differs from each student's administration order. Padded and unpadded representations handled invalid timings differently (Section \ref{sec:transfer-gap}).
+
+For padded images, we standardized each item using the current training fold's mean and SD, applied those statistics to training and held-out students, filled missing positions with zero, and clipped standardized values to [-4, 4]. The 605-position vector became a GAF or binary RP image, block-averaged to $40\times40$ pixels. RP pixels can therefore be fractional after downsampling.
+
+For unpadded images, we kept valid TT values in source-file order, log-transformed and standardized them within student, then interpolated to 64 positions for $64\times64$ GAF/RP images. The RP threshold was 10\% of the within-image range of pairwise distances. Compression and interpolation alter spacing; within-student standardization removes population-relative speed.
+
+The earlier padded pipeline standardized items across all 8,000 students before cross-validation. The revised pipeline used training-fold statistics and regenerated padded images (\texttt{pipelineG\_foldwise.py}); its paired bootstrap comparisons were also rerun (\texttt{pipelineH\_foldwise\_bonferroni.py}). The pipelines also differed in training order without separate model-by-fold seeds, so observed differences of .0113 in CNN-B mean-fold $\kappa$ and .0203 in CNN-C pooled AUC cannot be attributed to standardization alone. Padded model results here use the revised pipeline. Exploratory clustering and unpadded supervised results remained from the original pipeline; the unpadded representation used within-student standardization.
+
+\subsection{Models and Evaluation}\label{sec:evaluation}
+
+All main models used the fixed 8,000-student sample and five outer folds. Logistic models used two features (mean and SD of valid TT), five (adding median, lower quartile, and valid-item count), or seven (adding mean and SD of valid TT divided by each item's training-fold mean). The ratio features are close to the label rule. Three CNNs classified padded GAF images. An exploratory histogram-gradient-boosting model used all 605 item timings with missingness retained. This raw-timing comparison changes both input information and model capacity. Selected-run analyses appear in Appendix \ref{app:historical}; shared-fold retraining appears in Section \ref{sec:audit-results}.
+
+The first comparison used image logistic regression, three CNNs, and the two-feature baseline. Richer baselines, alternative labels, raw-timing boosting, and further retraining were chosen after those results and are exploratory.
+
+For the descriptive clustering check, we flattened saved GAF/RP images, reduced them to 20 principal components, and fitted a two-component Gaussian mixture. We chose cluster polarity to maximize classification accuracy against the original label and reported $\kappa$. Because polarity was chosen on the evaluated students, this is an in-sample result.
+
+Supervised models used the same shuffled, stratified five-fold partitions (seed 42). Logistic regression used class-balanced weights, $\ell_2$ regularization ($C=0.1$), and training-fold feature scaling. Padded GAF, RP, and GAF+RP logistic models used the revised standardization protocol; unpadded GAF and RP results came from the original pipeline (Appendix \ref{app:historical}).
+
+CNN-A had three convolutional layers (16/32/32 filters), CNN-B two (32/64), and CNN-C four (16/32/64/64) with batch normalization. Each used padded GAF images, 20 epochs, Adam, class-weighted cross-entropy, and batch size 128. We pooled held-out probabilities across folds for AUC and averaged fold-specific $\kappa$ at .50. The pooled and mean-fold metrics are labeled separately in the tables.
+
+For the original selected-run CNN comparison, 2,000 paired, class-stratified bootstrap resamples of saved out-of-fold predictions estimated each CNN-minus-two-feature-baseline AUC difference. We used percentile 95\% intervals and a Bonferroni decision threshold of $.05/3=.0167$ for these three tests. The intervals condition on fitted models and fixed folds; the adjustment does not cover later model or label choices. We use $\kappa=.60$ only as a study-selected descriptive reference, not a validated operational cutoff.
+
+We also rescored original-label selected-run predictions against median-based and 10,000 recorded TT units capped labels without retraining (Appendix \ref{app:historical}). The separately retrained alternative-label results are in Section \ref{sec:audit-results}.
+
+
+\subsection{Additional model and label comparisons}\label{sec:audit-method}
+
+We reconstructed three labels from the same valid-TT matrix: 10\% of each item's full-population mean, that cutoff capped at 10,000 recorded TT units, and 10\% of the item median. For each rule, a student was positive when more than 10\% of valid timings fell below the applicable item cutoffs. The recorded TT unit was not independently verified. Full-population cutoffs include students later held out in model folds.
+
+In the separate fold-derived-cutoff check, each student's saved label used item cutoffs calculated from the 6,400 students outside that student's assigned fold. For a model fold, training used these saved labels for its training students and evaluation used them for its held-out students. A training student's saved label came from that student's own assigned-fold cutoff, not necessarily the current model fold's cutoff.
+
+The current model fold's held-out students may therefore have contributed timings to cutoffs used for some training labels. This is an exploratory cutoff-sensitivity check, not fully fold-isolated validation or a leakage correction.
+
+For each full-population label, we retrained the two-, five-, and seven-feature logistic models and CNN-A/B/C on the same sample and folds. Item standardization and feature scaling used the current training fold. CNNs used 20 epochs, batch size 128, class-weighted loss, and fixed seeds by label, fold, and architecture. We report pooled OOF AUC, pooled and mean-fold $\kappa$ at .50, sensitivity, specificity, and Brier score. AUCs across labels address different targets.
+
+Histogram gradient boosting used $\log(1+\mathrm{TT})$ at all 605 item positions, retaining missingness. A fixed-seed ablation separately varied the source of GAF standardization statistics. Five same-population draw summaries lacked saved per-seed OOF probabilities. We also reweighted original stored predictions with W\_FSTUWT and 80 W\_FSTURWT replicate weights; the BRR-Fay subset diagnostic conditions on the selected students and fitted predictions and is not full PISA design variance.
+
+\subsection{Exploratory Item-Coverage Check}\label{sec:coverage-method}
+
+We compared the missing-TT proportion for 66 candidate mathematics trend items with that for the full 605-item pool. This descriptive comparison cannot isolate item-assignment effects because the subsets also differ in subject matter; results are in Section \ref{sec:coverage-results}.
+
+\section{Results}\label{sec:results}
+
+\subsection{Matched-fold model comparisons}\label{sec:audit-results}
+
+The original mean, capped-mean, and median rules labeled 107,990, 103,929, and 86,381 of 591,885 students positive. In the 8,000-student sample the counts were 1,460, 1,395, and 1,143; the alternatives changed 65 and 317 original labels, respectively. Table \ref{tab:audit-retrain} reports models trained and evaluated separately for each target. For the original label, logistic AUCs were .836, .873, and .908, compared with .862--.866 for the CNNs. The five-feature baseline exceeded each CNN in observed AUC.
+
+The saved fold-derived labels changed 41 of 8,000 original assignments. Table \ref{tab:audit-foldcutoff} reports separate retraining against those saved labels: logistic AUCs were .837, .873, and .908; CNN AUCs were .868, .854, and .869. Pooled OOF metrics use each held-out student's saved fold-derived label. CNN training seeds differed from the original-label runs, so model differences do not isolate the effect of cutoff estimation. This limited check does not establish performance under fully fold-isolated labels.
+
+The capped-mean and median results in Table \ref{tab:audit-retrain} use different targets from the original-label rows. Their AUCs should be compared within a target, not read as changes in performance on the original label.
+
+\begin{table}[!ht]
+\centering\scriptsize
+\caption{Fixed-fold retraining against three full-population timing labels ($N=8{,}000$); metrics use the label named in each row}
+\label{tab:audit-retrain}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Label & Model & AUC & Mean $\kappa$ & Pooled $\kappa$ & Sens. & Spec. & Brier \\
+\midrule
+Mean 10\% & 2-feature logistic & 0.836 & 0.354 & 0.353 & 0.790 & 0.712 & 0.171 \\
+Mean 10\% & 5-feature logistic & 0.873 & 0.454 & 0.453 & 0.849 & 0.764 & 0.151 \\
+Mean 10\% & 7-feature logistic & 0.908 & 0.549 & 0.549 & 0.847 & 0.831 & 0.123 \\
+Mean 10\% & CNN-A & 0.863 & 0.449 & 0.447 & 0.753 & 0.803 & 0.144 \\
+Mean 10\% & CNN-B & 0.866 & 0.451 & 0.449 & 0.775 & 0.795 & 0.149 \\
+Mean 10\% & CNN-C & 0.862 & 0.473 & 0.461 & 0.726 & 0.825 & 0.133 \\
+Capped mean 10\% & 2-feature logistic & 0.835 & 0.344 & 0.344 & 0.788 & 0.712 & 0.172 \\
+Capped mean 10\% & 5-feature logistic & 0.873 & 0.444 & 0.443 & 0.849 & 0.763 & 0.151 \\
+Capped mean 10\% & 7-feature logistic & 0.908 & 0.541 & 0.541 & 0.849 & 0.831 & 0.123 \\
+Capped mean 10\% & CNN-A & 0.863 & 0.435 & 0.428 & 0.773 & 0.787 & 0.154 \\
+Capped mean 10\% & CNN-B & 0.865 & 0.470 & 0.469 & 0.735 & 0.832 & 0.137 \\
+Capped mean 10\% & CNN-C & 0.868 & 0.438 & 0.428 & 0.776 & 0.786 & 0.139 \\
+Median 10\% & 2-feature logistic & 0.832 & 0.313 & 0.313 & 0.795 & 0.714 & 0.174 \\
+Median 10\% & 5-feature logistic & 0.872 & 0.396 & 0.394 & 0.849 & 0.759 & 0.153 \\
+Median 10\% & 7-feature logistic & 0.900 & 0.481 & 0.480 & 0.843 & 0.820 & 0.129 \\
+Median 10\% & CNN-A & 0.867 & 0.392 & 0.389 & 0.787 & 0.781 & 0.152 \\
+Median 10\% & CNN-B & 0.858 & 0.363 & 0.359 & 0.782 & 0.760 & 0.161 \\
+Median 10\% & CNN-C & 0.877 & 0.400 & 0.393 & 0.808 & 0.775 & 0.150 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The exploratory raw-TT model's OOF results appear in Table \ref{tab:audit-tree}.
+\begin{table}[!ht]
+\centering
+\caption{Exploratory raw-TT gradient boosting against the full-population label named in each row ($N=8{,}000$)}
+\label{tab:audit-tree}
+\begin{tabular}{lrr}
+\toprule Label & AUC & Pooled $\kappa$ \\ \midrule
+Mean 10\% & 0.980 & 0.804 \\
+Capped mean 10\% & 0.978 & 0.795 \\
+Median 10\% & 0.976 & 0.765 \\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering\scriptsize
+\caption{Separate retraining against saved fold-derived labels ($N=8{,}000$; 1,457 positive); AUC and $\kappa$ use each held-out student's saved label}
+\label{tab:audit-foldcutoff}
+\begin{tabular}{lrrrr}
+\toprule
+Model & Pooled AUC & Mean fold $\kappa$ & Pooled $\kappa$ & Sens. \\
+\midrule
+2-feature logistic & .837 & .356 & .355 & .791 \\
+5-feature logistic & .873 & .452 & .452 & .846 \\
+7-feature logistic & .908 & .549 & .548 & .846 \\
+CNN-A & .868 & .478 & .477 & .744 \\
+CNN-B & .854 & .393 & .387 & .800 \\
+CNN-C & .869 & .483 & .478 & .720 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+With model seeds fixed, global versus training-fold standardization gave CNN-A AUC .860 versus .863, CNN-B .867 versus .866, and CNN-C .867 versus .862 on the original label. Standardization alone did not consistently improve AUC. Five archived same-population summaries ranked CNN-C first, with reported AUC advantages of .043--.068 over the two-feature baseline; per-seed OOF probabilities were unavailable for metric recomputation.
+
+
+Reweighting the historical OOF predictions gave CNN-minus-two-feature-baseline AUC differences of +.025 (A), +.012 (B), and $-.005$ (C). Conditional BRR-Fay subset intervals were [$-.005$, .056], [$-.024$, .048], and [$-.039$, .030]; all included zero. These diagnostics do not include second-phase sample selection or model refitting.
+
+
+\subsection{Exploratory Convergent Validity with Reported Test Effort}\label{sec:effort-results}
+
+EFFORT1 was valid for 508,250/591,885 students in the analytic population and 6,865/8,000 in the main sample. In the main sample, valid responses came from 1,150/1,460 original-label-positive students (78.8\%) and 5,715/6,540 negative students (87.4\%). Mean effort was 7.44 versus 7.80; Spearman $\rho=-.0332$ ($p=.0060$). In the analytic population, the corresponding means were 7.37 and 7.82 ($\rho=-.0507$). The country-centered main-sample positive-minus-negative difference was $-0.463$ points. The association is very weak and response availability differs by label group, limiting this exploratory check.
+
+\subsection{Exploratory Trend-Item Coverage}\label{sec:coverage-results}
+
+Median missing-TT rates were 88.8\% across all 605 items and 87.9\% across 66 candidate mathematics trend items. This descriptive subset was not a denser administration condition and differs in subject matter (Section \ref{sec:coverage-method}).
+
+
+\section{Discussion}\label{sec:discussion}
+
+For the original label, jointly retrained five- and seven-feature logistic models had AUCs of .873 and .908, compared with .862--.866 for padded-GAF CNNs. The exploratory 605-position raw-TT model reached AUC .980 and pooled $\kappa=.804$ at .50 (Table \ref{tab:audit-tree}). Thus the evaluated CNN and logistic models fell below the study-selected $\kappa=.60$ reference in these conditions, while the raw-TT model exceeded it. No general performance ceiling follows.
+
+The historical selected-run CNN advantage met the specified Bonferroni threshold against the two-feature baseline (Appendix \ref{app:historical}). Against the post-hoc five-feature baseline, CNN-B's AUC interval included zero; superiority was not established. These results refer to the original label. Alternative-label retraining addresses other targets, and the fold-derived-cutoff run does not isolate cutoff effects because CNN seeds differed.
+
+The target is calculated from predictor timings, so discrimination measures rule recovery rather than behavioral validity. EFFORT1 is separate but only weakly related to the label, with lower response availability among label-positive students (Section \ref{sec:effort-results}).
+
+The raw-TT model and CNN differ in input information and capacity. The images also use source-file order and downsampling. These comparisons cannot identify why their performance differs or isolate an image-encoding effect.
+
+\subsection{Limitations}\label{sec:limitations-weights}
+
+The main sample and pilot came from the same analytic population and overlapped by 21 students; performance in another cohort is unknown. The pilot's best-CNN mean-fold $\kappa$ was .369 versus .462 in the selected main run, but training settings and standardization also differed. Sample size alone cannot explain the difference. The source-file order was not varied, and the three CNNs were not an exhaustive architecture search.
+
+Primary performance and bootstrap intervals were unweighted and did not incorporate PISA school or country clustering. Descriptive survey-weighted prevalence of the original operational label was 14.6\% in the analytic population and 15.8\% in the main sample, versus 18.25\% unweighted in the population. The subset BRR-Fay check does not give a full design-consistent $\Delta$AUC interval. Operational metrics in Appendix \ref{app:operational} use the fixed .50 threshold, which was not selected in a nested procedure.
+
+Unpadded and clustering results came from the earlier pipeline, while padded supervised results used training-fold standardization. The pipelines also changed training order, so their metric differences do not isolate standardization. Same-population training draws are not external validation, and the 66-item coverage check cannot identify an item-assignment effect (Section \ref{sec:coverage-results}).
+
+An earlier Gaussian-mixture reference label was abandoned (Appendix \ref{app:gmm}). The label, representation, architectures, and enriched baselines were not all fixed before results were inspected; the numerical comparisons are exploratory.
+
+\subsection{Future Directions}
+
+Future comparisons could use each student's administration order, another assessment cohort, or a denser item condition. Holding inputs and model capacity more closely aligned would help assess the image transformation separately from the rest of the pipeline.
+
+\section{Conclusion}\label{sec:conclusion}
+
+On the original timing-derived label, padded-GAF CNNs exceeded a two-feature baseline in the historical selected run, but did not establish an AUC advantage over a five-feature baseline. A separate raw-TT pipeline reached AUC .980 and pooled $\kappa=.804$. These are whole-pipeline comparisons; they do not validate rapid guessing as a behavioral state or isolate the effect of image encoding.
+
+Interpretation depends on the label cutoff, available timing information, and baseline specification. Generalization to another assessment remains untested.
+
+\begin{appendices}
+
+\section{Historical representation and selected-run comparisons}\label{app:historical}
+
+This appendix records the historical selected-run image-representation comparisons against the original full-population mean-threshold label, including their conditional uncertainty estimates. Joint retraining on the original and alternative labels is reported in Section \ref{sec:audit-results}.
+
+
+\subsection{Exploratory Clustering}
+
+The historical PCA--GMM clustering had little agreement with the original label (Table \ref{tab:cluster}). The accuracy-selected polarity produced $\kappa=.064$ for padded GAF and $-.017$ for padded RP. Opposite polarity raised padded RP to approximately .013 and unpadded RP to approximately .003. These in-sample results describe this clustering procedure only.
+
+\begin{table}[!ht]
+\centering
+\caption{Historical clustering agreement with the original mean-threshold label ($N=8{,}000$)}
+\label{tab:cluster}
+\begin{tabular}{p{5.8cm}r}
+\toprule
+Representation & $\kappa$ \\
+\midrule
+GAF (with padding)    & .064  \\
+RP (with padding)     & $-$.017 \\
+GAF (without padding) & .040  \\
+RP (without padding)  & $-$.004 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Logistic Regression}
+
+In the historical selected-run comparison against the original mean-threshold label, padded GAF, RP, and combined GAF+RP image logistic models had mean held-out $\kappa$ of .224, .417, and .435 (Table \ref{tab:logreg}). The combined model's pooled OOF AUC was .836, matching the two-feature baseline's pooled .836 after rounding. Unpadded GAF and RP had mean-fold $\kappa$ of .216 and .106 in the earlier pipeline; their displayed AUCs use a different aggregation (Table \ref{tab:logreg}). Because the unpadded and corrected padded runs differ in preprocessing and provenance, this contrast does not isolate padding. The CNN comparison appears in Section \ref{sec:historical-cnn}.
+
+\begin{table}[!ht]
+\centering
+\caption{Historical logistic-regression performance against the original mean-threshold label ($N=8{,}000$)}
+\label{tab:logreg}
+\begin{tabular}{p{6.5cm}p{3cm}p{1cm}}
+\toprule
+Representation & Mean fold $\kappa$ & AUC \\
+\midrule
+GAF, padded (fold-wise)            & .224 & .681 \\
+RP, padded (fold-wise)             & .417 & .827 \\
+GAF+RP, padded (fold-wise)         & .435 & .836 \\
+GAF, unpadded (original analysis)  & .216 & .684 \\
+RP, unpadded (original analysis)   & .106 & .604 \\
+Baseline: mean and SD of TT        & .354 & .836 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\noindent\textit{Note.} Padded AUCs are pooled out-of-fold values from the final fold-wise analysis. Unpadded and baseline values were generated in the original five-fold analysis; their displayed AUCs are mean fold AUCs except for the baseline pooled AUC, shown here for the paired CNN comparison. These two AUC aggregation methods should not be interpreted as identical estimands.
+\end{table}
+
+\subsection{Convolutional Neural Networks and Baseline Comparison}\label{sec:historical-cnn}
+
+In the historical selected run, CNN AUCs were .865 (A), .869 (B), and .857 (C), versus .836 for the two-feature baseline (Table \ref{tab:cnn}). Mean-fold $\kappa$ was .438--.462 at .50, below the study-selected .60 reference for these CNNs. The AUC and $\kappa$ rankings differed; changes across pipeline runs cannot be attributed to standardization alone.
+
+\begin{table}[!ht]
+\centering
+\caption{Historical selected-run CNN and paired baseline comparisons against the original mean-threshold label ($N=8{,}000$)}
+\label{tab:cnn}
+\begin{tabular}{p{1.8cm}p{1.8cm}p{1.8cm}p{2.5cm}p{1cm}}
+\toprule
+Model & Mean fold $\kappa$ & Pooled AUC & $\Delta$AUC [95\% CI] & Raw $p$ \\
+\midrule
+CNN-A    & .462 & .865 & .029 [.016, .043] & $<.001$ \\
+CNN-B    & .460 & .869 & .033 [.019, .046] & $<.001$ \\
+CNN-C    & .438 & .857 & .021 [.008, .034] & .004    \\
+Baseline & .354 & .836 & ---               & ---     \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\noindent\textit{Note.} $\Delta$AUC is CNN minus baseline. Confidence intervals are unadjusted percentile intervals from 2{,}000 paired, class-stratified resamples of out-of-fold predictions. All three raw $p$ values met the Bonferroni decision threshold of .0167; the 95\% intervals themselves are not multiplicity-adjusted. Values are rounded to three decimals.
+\end{table}
+
+Paired AUC differences of .021--.033 in Table \ref{tab:cnn} met the specified Bonferroni threshold against the two-feature baseline. This comparison does not isolate image encoding. The pilot interval of $[-.025, .040]$ (Appendix \ref{app:pilot}) came from different training settings, so the runs do not isolate a sample-size effect.
+
+\subsection{Baseline-Sensitivity Check}\label{sec:baseline-sensitivity}
+
+The post-hoc baseline check used stored OOF predictions on the same folds (Table \ref{tab:baseline-sensitivity}). The five-feature logistic model added median timing, lower quartile, and valid-item count; the seven-feature model added two item-relative ratio features. CNN-B was chosen after the earlier results. These are exploratory whole-pipeline comparisons.
+
+\begin{table}[!ht]
+\centering
+\caption{Historical baseline-sensitivity check against the original mean-threshold label ($N=8{,}000$)}
+\label{tab:baseline-sensitivity}
+\begin{tabular}{p{5cm}p{1.5cm}p{1.3cm}p{2cm}p{1cm}}
+\toprule
+Comparison & Pooled AUC & Observed $\Delta$AUC & 95\% CI & Raw $p$ \\
+\midrule
+CNN-B vs.\ baseline (2-feat, mean/SD)          & .869 / .836 & +.033 & [+.019, +.046] & $<.001$ \\
+CNN-B vs.\ baseline (5-feat, no ratio terms)   & .869 / .873 & $-$.005 & [$-$.017, +.008] & .466 \\
+CNN-B vs.\ baseline (7-feat, incl.\ ratio terms) & .869 / .908 & $-$.040 & [$-$.051, $-$.028] & $<.001$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\noindent\textit{Note.} $\Delta$AUC is CNN-B minus baseline, signed so a positive value favors CNN-B. CIs are unadjusted percentile intervals from 2,000 paired, class-stratified bootstrap resamples. The feature sets and CNN-B as comparator were chosen after the main results were known, so these comparisons are post-hoc and exploratory, not confirmatory; no multiplicity correction is claimed to validate the earlier label, representation, or architecture choices.
+\end{table}
+
+Against the original label, CNN-B AUC was .869 versus .873 for the five-feature baseline; the CNN-minus-baseline difference was $-$.0048 with 95\% interval [$-$.0173, +.0080]. This establishes neither superiority nor equivalence. The seven-feature baseline reached .908; its ratio features are close to the target rule. Inference is conditional on saved predictions and post-hoc choices.
+
+\subsection{Label-Sensitivity Check}\label{sec:label-sensitivity}
+
+In the analytic population, the original label classified 107,990 students (18.25\%) positive; the median label classified 86,381 (14.59\%) and changed 3.65\%, while the 10,000 recorded TT units capped label classified 103,929 (17.56\%) and changed .69\%. Frozen CNN-B AUC was .869, .871, and .871 against original, median, and capped targets, respectively; corresponding two-feature AUCs were .836, .832, and .835, and seven-feature AUCs .908, .901, and .908. These are rescored original-label predictions, not retrained models (Table \ref{tab:audit-retrain}).
+
+
+\section{Abandoned Gaussian-mixture reference label}\label{app:gmm}
+
+Before adopting the original response-time-threshold label used for the selected-run comparisons, an earlier pipeline used the Gaussian-mixture label documented in this appendix. This abandoned target is excluded from the main model results.
+
+\subsection{Construction}
+
+For each of the 591,885 students in the analytic population, we computed two summary features from that student's valid Total Timing (TT) values: $\log(1+\bar{t})$ and $\log(1+s_t)$, where $\bar{t}$ and $s_t$ are the student's mean and standard deviation of valid response times. Both features were standardized (zero mean, unit variance) across the population. A two-component Gaussian mixture model (scikit-learn \texttt{GaussianMixture}, \texttt{random\_state=42}, \texttt{n\_init=5}) was fit to these two standardized features. The component with the higher mean log-timing was labeled "System 2" (slower, interpreted as more deliberative processing); the other, "System 1" (faster, interpreted as more intuitive or rapid processing). Applied to the full analytic population, this produced 85,115 students labeled System 1 and 506,770 labeled System 2.
+
+\subsection{Why it was abandoned}
+
+No independently validated source was found for this specific two-feature, two-component Gaussian-mixture label as a measure of dual-process engagement. We therefore abandoned it before the response-time-threshold comparisons in Section \ref{sec:results}.
+
+\subsection{Results obtained under the abandoned label, retained for transparency}
+
+Before abandonment, this label was evaluated against the same unsupervised clustering procedure used in Appendix \ref{app:historical} (PCA to 20 components, then a two-component Gaussian mixture on the image features, polarity chosen to maximize classification accuracy against the label), on the $N=1,500$ pilot sample, under both the padded and unpadded image representations described in Section \ref{sec:method}:
+
+\begin{table}[!ht]
+\centering
+\caption{Clustering agreement against the abandoned GMM-based label ($N=1{,}500$ pilot)}
+\label{tab:app-gmm-cluster}
+\begin{tabular}{p{5.8cm}r}
+\toprule
+Representation & $\kappa$ \\
+\midrule
+GAF (with padding)    & .096  \\
+RP (with padding)     & .052  \\
+GAF+RP (with padding) & .001  \\
+GAF (without padding) & .017  \\
+RP (without padding)  & $-$.018 \\
+GAF+RP (without padding) & .010  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These exploratory $\kappa$ values concern the abandoned label and support no claim about rapid guessing or dual-process engagement.
+
+\section{Pilot analysis ($N=1{,}500$)}\label{app:pilot}
+
+The 1,500-student pilot (seed 42) came from the same analytic population as the main sample and used the original timing label. It contained 276 positive and 1,224 negative students.
+
+\subsection{Pilot logistic-regression and CNN results}
+
+The pilot used five folds but different CNN training settings and no fold-wise image-standardization correction. Saved OOF AUCs were .8382 for padded-GAF CNN and .8314 for the two-feature baseline; separately reported mean-fold $\kappa$ values were .369 and .354.
+
+\subsection{Pilot bootstrap comparison}
+
+The pilot CNN-minus-baseline AUC difference was +.0068, with a 2,000-resample paired percentile 95\% interval of $[-.025, .040]$ and approximate two-sided $p\approx .69$. The interval includes zero. The pilot and main run also differed in training settings, so their different outcomes cannot be attributed to sample size alone (Appendix \ref{app:historical}).
+
+\section{Operational classification metrics at the fixed .50 threshold ($N=8{,}000$)}\label{app:operational}
+
+Table \ref{tab:operational} reports sensitivity, specificity, precision, and pooled OOF $\kappa$ for historical selected-run predictions against the original full-population mean-threshold label at .50. Pooled $\kappa$ differs slightly from the mean of five fold-specific values in Tables \ref{tab:cnn} and \ref{tab:logreg}; these are different aggregations of the same OOF predictions. The threshold was not selected in a nested procedure.
+
+\begin{table}[!ht]
+\centering
+\caption{Historical selected-run operational metrics against the original mean-threshold label at .50 ($N=8{,}000$)}
+\label{tab:operational}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{4.2cm}p{1.5cm}p{1.5cm}p{1.6cm}p{1cm}}
+\toprule
+Model & Sensitivity & Specificity & Precision & $\kappa$ \\
+\midrule
+Baseline (2-feat)                & .790 & .712 & .380 & .353 \\
+Baseline (5-feat, no ratio terms) & .849 & .764 & .445 & .453 \\
+Baseline (7-feat, incl.\ ratio terms) & .847 & .831 & .528 & .549 \\
+CNN-A & .752 & .814 & .475 & .462 \\
+CNN-B & .782 & .799 & .465 & .460 \\
+CNN-C & .745 & .797 & .450 & .432 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At .50, precision ranged from .38 to .53 against the original operational label. These disagreements are not independently verified errors about students' psychological states.
+
+\end{appendices}
+
+\bibliography{references}
+\end{document}

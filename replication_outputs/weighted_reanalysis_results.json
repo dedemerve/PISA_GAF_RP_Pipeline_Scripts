@@ -1,0 +1,62 @@
+{
+  "auc_unweighted": {
+    "baseline": 0.8360045138452515,
+    "CNN-A": 0.862248020610783,
+    "CNN-B": 0.8627080976917599,
+    "CNN-C": 0.879397647773449
+  },
+  "auc_weighted": {
+    "baseline": 0.8379867613457579,
+    "CNN-A": 0.8598993624508142,
+    "CNN-B": 0.855917211259007,
+    "CNN-C": 0.8700902179312988
+  },
+  "n_matched_weight": 591885,
+  "n_total": 591885,
+  "n_unmatched_in_sample": 0,
+  "CNN-A": {
+    "delta_auc_unweighted": 0.026243506765531444,
+    "delta_auc_weighted_point": 0.02191260110505633,
+    "weighted_bootstrap_ci95": [
+      0.009293060521535746,
+      0.035280460133524004
+    ],
+    "weighted_bootstrap_mean": 0.022049450005199783,
+    "school_cluster_bootstrap_ci95": [
+      0.012981660520791891,
+      0.03943462864848385
+    ],
+    "school_cluster_bootstrap_mean": 0.02628641982844378,
+    "n_unique_schools": 6399
+  },
+  "CNN-B": {
+    "delta_auc_unweighted": 0.026703583846508394,
+    "delta_auc_weighted_point": 0.017930449913249102,
+    "weighted_bootstrap_ci95": [
+      0.004288699069247426,
+      0.030510094858228965
+    ],
+    "weighted_bootstrap_mean": 0.017873414131513415,
+    "school_cluster_bootstrap_ci95": [
+      0.013130122166420607,
+      0.040186292146955335
+    ],
+    "school_cluster_bootstrap_mean": 0.02679629104710407,
+    "n_unique_schools": 6399
+  },
+  "CNN-C": {
+    "delta_auc_unweighted": 0.043393133928197436,
+    "delta_auc_weighted_point": 0.032103456585540924,
+    "weighted_bootstrap_ci95": [
+      0.01980368107443459,
+      0.04463432139503056
+    ],
+    "weighted_bootstrap_mean": 0.032122234769467566,
+    "school_cluster_bootstrap_ci95": [
+      0.030444873494408876,
+      0.05612462925591637
+    ],
+    "school_cluster_bootstrap_mean": 0.04336383126944182,
+    "n_unique_schools": 6399
+  }
+}
